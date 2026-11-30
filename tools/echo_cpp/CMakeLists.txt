@@ -23,21 +23,12 @@ ament_target_dependencies(qos_compatibility_probe rclcpp std_msgs)
 add_executable(native_rtt_probe src/native_rtt_probe.cpp)
 ament_target_dependencies(native_rtt_probe rclcpp std_msgs)
 
-add_executable(native_rdh_late_join_probe src/native_rdh_late_join_probe.cpp)
-ament_target_dependencies(native_rdh_late_join_probe rclcpp std_msgs)
-
-add_executable(upstream_mros2_late_join_probe
-  src/upstream_mros2_late_join_probe.cpp)
-ament_target_dependencies(upstream_mros2_late_join_probe rclcpp std_msgs)
-
 # Install targets
 install(TARGETS
   echo_node
   echo_node_lossy
   qos_compatibility_probe
   native_rtt_probe
-  native_rdh_late_join_probe
-  upstream_mros2_late_join_probe
   DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
