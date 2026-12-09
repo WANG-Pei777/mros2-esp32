@@ -191,12 +191,14 @@ int main() {
         "failed first Count restores the no-baseline state");
   check(rtps::sequenceNumberSetBitmapWords(0) == 0 &&
             rtps::sequenceNumberSetBitmapWords(1) == 1 &&
-            rtps::sequenceNumberSetBitmapWords(rtps::SNS_NUM_BITS) == 1 &&
+            rtps::SNS_NUM_BITS == 256 &&
+            rtps::sequenceNumberSetBitmapWords(40) == 2 &&
+            rtps::sequenceNumberSetBitmapWords(rtps::SNS_NUM_BITS) == 8 &&
             rtps::sequenceNumberSetBitmapWords(rtps::SNS_NUM_BITS + 1) == 0,
         "bitmap word sizing is bounded by fixed SequenceNumberSet storage");
   rtps::SequenceNumberSet invalidBitmap;
   invalidBitmap.numBits = rtps::SNS_NUM_BITS + 1;
-  invalidBitmap.bitMap[0] = UINT32_MAX;
+  invalidBitmap.bitMap.fill(UINT32_MAX);
   check(!invalidBitmap.isSet(rtps::SNS_NUM_BITS),
         "bitmap access beyond fixed storage is never treated as requested");
   rtps::SequenceNumberSet finalAck{{0, 4}};
@@ -294,6 +296,24 @@ int main() {
             {INT32_MAX, UINT32_MAX}, true,
             {INT32_MAX, UINT32_MAX}, {INT32_MAX, UINT32_MAX}),
         "exhausted cursor cannot self-schedule terminal History");
+  {
+    // Keep Last(1): two publishes before the writer task runs evict the
+    // sample the cursor points at; the cursor must move to the survivor.
+    rtps::SequenceNumber_t cursor{0, 5};
+    rtps::clampSendCursorToHistory(cursor, false, {0, 6});
+    check(cursor == rtps::SequenceNumber_t{0, 6},
+          "send cursor moves past a sample evicted by Keep Last");
+    rtps::clampSendCursorToHistory(cursor, false, {0, 4});
+    check(cursor == rtps::SequenceNumber_t{0, 6},
+          "send cursor never moves backwards");
+    rtps::clampSendCursorToHistory(cursor, false, rtps::SEQUENCENUMBER_UNKNOWN);
+    check(cursor == rtps::SequenceNumber_t{0, 6},
+          "empty History leaves the send cursor unchanged");
+    rtps::SequenceNumber_t done{INT32_MAX, UINT32_MAX};
+    rtps::clampSendCursorToHistory(done, true, {0, 1});
+    check(done == rtps::SequenceNumber_t{INT32_MAX, UINT32_MAX},
+          "exhausted cursor is not reopened by the clamp");
+  }
 
   rtps::SequenceNumber_t recoveryCursor{0, 8};
   bool recoveryExhausted = false;
