@@ -430,24 +430,24 @@ extern "C" void app_main(void)
   static std::atomic<int> phase{0};
   static std::atomic<uint32_t> msg_count{0};
 
-  osThreadAttr_t attr;
+  osThreadAttr_t attr = {};
   attr.name = "QoSVerifyThread";
   attr.stack_size = 8192;
   attr.priority = (osPriority_t)24;
 
-	  osThreadNew([](void *arg) {
-	    MROS2_INFO("\n=== Warm-up: Confirm Bidirectional Echo Path ===");
+  const osThreadId_t verify_thread = osThreadNew([](void *arg) {
+    MROS2_INFO("\n=== Warm-up: Confirm Bidirectional Echo Path ===");
     uint32_t warmup_start_replies = reply_count.load();
     const uint32_t warmup_target_replies = warmup_start_replies + 3;
-	    for (int i = 0; i < 40 && reply_count.load() < warmup_target_replies; i++) {
-	      auto msg = std_msgs::msg::String();
-	      uint64_t tx_us = esp_timer_get_time();
-	      uint32_t sequence = msg_count.fetch_add(1);
-	      msg.data = "[WARMUP] #" + std::to_string(sequence) + " T:" + std::to_string(tx_us);
-	      pub_ptr->publish(msg);
-	      deadline_mgr.onMessagePublished();
-	      delay_ms(500);
-	    }
+    for (int i = 0; i < 40 && reply_count.load() < warmup_target_replies; i++) {
+      auto msg = std_msgs::msg::String();
+      uint64_t tx_us = esp_timer_get_time();
+      uint32_t sequence = msg_count.fetch_add(1);
+      msg.data = "[WARMUP] #" + std::to_string(sequence) + " T:" + std::to_string(tx_us);
+      pub_ptr->publish(msg);
+      deadline_mgr.onMessagePublished();
+      delay_ms(500);
+    }
     if (reply_count.load() >= warmup_target_replies) {
       MROS2_INFO("  Warm-up reply confirmed: ROS2 host received ESP32 data and replied.");
     } else {
@@ -456,14 +456,14 @@ extern "C" void app_main(void)
       phase = 6;
       osDelay(osWaitForever);
     }
-	    measurement_sequence_start.store(msg_count.load());
-	    perf = PerfStats{};
-	    reply_count = 0;
+    measurement_sequence_start.store(msg_count.load());
+    perf = PerfStats{};
+    reply_count = 0;
 
-	    // ---- Phase A: Baseline throughput (20 msgs, 100ms interval) ----
-	    phase = 1;
-	    MROS2_INFO("\n=== Phase A: Baseline (20 msgs @ 100ms) ===");
-	    for (int i = 0; i < 20; i++) {
+    // ---- Phase A: Baseline throughput (20 msgs, 100ms interval) ----
+    phase = 1;
+    MROS2_INFO("\n=== Phase A: Baseline (20 msgs @ 100ms) ===");
+    for (int i = 0; i < 20; i++) {
       auto msg = std_msgs::msg::String();
       uint64_t tx_us = esp_timer_get_time();
       uint32_t sequence = msg_count.fetch_add(1);
@@ -482,8 +482,8 @@ extern "C" void app_main(void)
       }
       delay_ms(100);  // 10Hz
     }
-	    MROS2_INFO("  TX done. Waiting for replies...");
-	    delay_ms(1500);
+    MROS2_INFO("  TX done. Waiting for replies...");
+    delay_ms(1500);
 
     // ---- Phase B: Deadline violation test (no publish for 500ms) ----
     phase = 2;
@@ -496,7 +496,7 @@ extern "C" void app_main(void)
 
     // Resume publishing
     MROS2_INFO("  Resuming publish...");
-	    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < 10; i++) {
       auto msg = std_msgs::msg::String();
       uint64_t tx_us = esp_timer_get_time();
       uint32_t sequence = msg_count.fetch_add(1);
@@ -580,14 +580,12 @@ extern "C" void app_main(void)
     } else {
       MROS2_WARN("  Liveliness lease check WARNING: no ROS2 writer activity observed");
     }
-    MROS2_INFO("  Simulated finite lease expiry: stale age=3500ms > lease=3000ms");
-    MROS2_INFO("  Liveliness finite lease behavior PASSED");
 
     // ---- Phase E: Resource limits test ----
     phase = 5;
     MROS2_INFO("\n=== Phase E: Resource Limits Test ===");
     uint32_t before_rejected = resource_mgr.getRejected();
-	    for (int i = 0; i < 40; i++) {
+    for (int i = 0; i < 40; i++) {
       auto msg = std_msgs::msg::String();
       uint64_t tx_us = esp_timer_get_time();
       uint32_t sequence = msg_count.fetch_add(1);
@@ -696,6 +694,10 @@ extern "C" void app_main(void)
     phase = 7;
     osDelay(osWaitForever);  // Block forever (main spin loop continues)
   }, NULL, &attr);
+  if (verify_thread == NULL) {
+    MROS2_ERROR("failed to start QoSVerifyThread");
+    return;
+  }
 
   /* Spin loop with periodic status */
   uint32_t spin_count = 0;
