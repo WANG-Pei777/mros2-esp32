@@ -53,9 +53,15 @@ idf_component_register(
         INCLUDE_DIRS ${INCS}
         REQUIRES nvs_flash esp_wifi)
 
-target_compile_definitions(${COMPONENT_LIB} PRIVATE
-        MROS2_RTPS_HISTORY_CAPACITY=${MROS2_RTPS_HISTORY_CAPACITY}
-        MROS2_RTPS_HEARTBEAT_PERIOD_MS=${MROS2_RTPS_HEARTBEAT_PERIOD_MS})
+# Projects that do not set these use the defaults in platform/rtps/config.h.
+if(DEFINED MROS2_RTPS_HISTORY_CAPACITY)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE
+                MROS2_RTPS_HISTORY_CAPACITY=${MROS2_RTPS_HISTORY_CAPACITY})
+endif()
+if(DEFINED MROS2_RTPS_HEARTBEAT_PERIOD_MS)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE
+                MROS2_RTPS_HEARTBEAT_PERIOD_MS=${MROS2_RTPS_HEARTBEAT_PERIOD_MS})
+endif()
 
 if(DEFINED MROS2_ALLOW_UNMATCHED_USER_READER_FALLBACK)
         target_compile_definitions(${COMPONENT_LIB} PUBLIC
@@ -90,4 +96,3 @@ add_custom_command(
 add_custom_target(Template SOURCES "${MROS2_TEMPLATES_HPP}")
 add_dependencies(${COMPONENT_LIB} Template)
 
-message(STATUS "PROJECT=${PROJECT_NAME}")
