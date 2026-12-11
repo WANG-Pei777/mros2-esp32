@@ -62,15 +62,15 @@ static void event_handler(void *arg, esp_event_base_t event_base,
         wifi_event_sta_disconnected_t *event = (wifi_event_sta_disconnected_t *)event_data;
         TickType_t elapsed_ticks =
             xTaskGetTickCount() - s_initial_connect_started_at;
-        uint32_t elapsed_ms =
-            (uint32_t)(elapsed_ticks * portTICK_PERIOD_MS);
+        uint32_t elapsed_ms = (uint32_t)pdTICKS_TO_MS(elapsed_ticks);
         if (s_connected_once)
         {
             /* An established link must self-heal: without this the node goes
              * permanently dark after any AP hiccup (observed on hardware:
              * the board stopped answering ARP and sending SPDP after idling).
-             * Reconnect attempts are naturally rate-limited by the connect
-             * timeout, so no explicit backoff is needed. */
+             * Each attempt ends in a new disconnect event only after the
+             * driver's scan and association attempt fail, which takes
+             * seconds, so this does not spin. */
             ESP_LOGW(TAG, "wifi disconnected (reason=%d), reconnecting...", event->reason);
             esp_wifi_connect();
         }

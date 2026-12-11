@@ -5,6 +5,10 @@
 
 osStatus_t osDelay(uint32_t ticks)
 {
+  if (ticks == osWaitForever) {
+    vTaskDelay(portMAX_DELAY);  /* blocks indefinitely */
+    return osOK;
+  }
   TickType_t delay_ticks = pdMS_TO_TICKS(ticks);
   if (ticks > 0 && delay_ticks == 0) {
     delay_ticks = 1;
