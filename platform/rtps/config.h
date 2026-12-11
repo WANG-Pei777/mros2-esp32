@@ -92,7 +92,9 @@ const std::array<uint8_t, 4> REMOTE_PARTICIPANT_IP{192, 168, 0, 2};
 #else
 const std::array<uint8_t, 4> REMOTE_PARTICIPANT_IP{192, 168, 0, 2};
 #endif
-const uint16_t REMOTE_SPDP_PORT = 7401;
+// Fast DDS domain-0 SPDP port. The host also accepts unicast here, which is
+// what the board relies on when the network drops multicast.
+const uint16_t REMOTE_SPDP_PORT = 7400;
 const uint16_t REMOTE_SEDP_PORT = 7410;
 // Fast DDS domain-0 user-data port for the configured remote participant.
 const uint16_t REMOTE_USER_DATA_PORT = 7411;
